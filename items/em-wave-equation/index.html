@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EM Wave Equation — EM Zoo</title>
+    <meta name="description" content="Interactive 1D electromagnetic wave propagation with adjustable permittivity and permeability sliders.">
+
+    <style>
+        :root {
+            --bg-primary:#0d1117;--bg-secondary:#161b22;--bg-card:#1c2128;
+            --bg-card-hover:#272d36;--bg-input:#21262d;
+            --text-primary:#e6edf3;--text-secondary:#8b949e;--text-muted:#6e7681;
+            --text-link:#58a6ff;--border-default:#30363d;--border-muted:#21262d;
+            --radius-sm:6px;--radius-md:10px;--transition:.2s ease;
+        }
+        :root[data-theme="light"] {
+            --bg-primary:#ffffff;--bg-secondary:#f6f8fa;--bg-card:#ffffff;
+            --bg-card-hover:#f3f4f6;--bg-input:#f6f8fa;
+            --text-primary:#1f2328;--text-secondary:#656d76;--text-muted:#8b949e;
+            --text-link:#0969da;--border-default:#d0d7de;--border-muted:#d8dee4;
+        }
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+             color:var(--text-primary);background:var(--bg-primary);-webkit-font-smoothing:antialiased;
+             line-height:1.6}
+    </style>
+    <link rel="stylesheet" href="../../css/item.css">
+
+    <!-- KaTeX -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+    <!-- D3.js v7 -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+</head>
+<body>
+    <div class="item-page">
+
+        <!-- Navigation -->
+        <nav class="item-nav">
+            <a href="https://malphons.github.io/app_em_zoo/" class="item-nav__back">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 12H5M12 19l-7-7 7-7"/>
+                </svg>
+                Back to EM Zoo
+            </a>
+        </nav>
+
+        <!-- Hero -->
+        <section class="item-hero">
+            <h1 class="item-hero__title">EM Wave Equation</h1>
+            <div class="item-hero__meta">
+                <span class="item-hero__badge" style="background:#3fb950;color:#fff">Waves</span>
+                <span class="item-hero__badge" style="background:rgba(63,185,80,.15);color:#3fb950">Wave Propagation</span>
+                <span class="item-hero__year">Est. 1865</span>
+            </div>
+            <p class="item-hero__desc">
+                The EM wave equation $\nabla^2 \mathbf{E} - \mu\varepsilon\,\partial^2\mathbf{E}/\partial t^2 = 0$
+                governs wave propagation. Adjust the medium parameters to see how phase velocity
+                $v = 1/\sqrt{\mu\varepsilon}$ changes.
+            </p>
+        </section>
+
+        <!-- Interactive Diagram -->
+        <div class="item-diagram">
+            <div class="item-diagram__controls">
+                <button class="item-diagram__btn item-diagram__btn--active" id="btn-play">Play</button>
+                <button class="item-diagram__btn" id="btn-pause">Pause</button>
+                <button class="item-diagram__btn" onclick="EMZoo.diagram.resetZoom()">Reset View</button>
+            </div>
+            <div id="diagram-container"></div>
+            <div id="diagram-stats" class="item-diagram__stats">
+                <span class="item-diagram__stat">Phase velocity: <span class="item-diagram__stat-value" id="stat-v">1.00</span> c</span>
+                <span class="item-diagram__stat">Wavelength: <span class="item-diagram__stat-value" id="stat-lambda">1.00</span> m</span>
+                <span class="item-diagram__stat">Wavenumber: <span class="item-diagram__stat-value" id="stat-k">6.28</span> rad/m</span>
+            </div>
+        </div>
+
+        <!-- Sliders -->
+        <div class="item-sliders-group">
+            <div class="item-sliders-group__title">Medium Parameters</div>
+            <div class="item-slider">
+                <span class="item-slider__label">Rel. permeability $\mu_r$</span>
+                <input class="item-slider__input" type="range" id="slider-mu" min="0.5" max="5" step="0.1" value="1">
+                <span class="item-slider__value" id="val-mu">1.0</span>
+            </div>
+            <div class="item-slider">
+                <span class="item-slider__label">Rel. permittivity $\varepsilon_r$</span>
+                <input class="item-slider__input" type="range" id="slider-eps" min="0.5" max="5" step="0.1" value="1">
+                <span class="item-slider__value" id="val-eps">1.0</span>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="item-tabs">
+            <button class="item-tab-btn item-tab-btn--active" data-tab="overview">Overview</button>
+            <button class="item-tab-btn" data-tab="howto">How It Works</button>
+            <button class="item-tab-btn" data-tab="math">Math</button>
+            <button class="item-tab-btn" data-tab="code">Code</button>
+            <button class="item-tab-btn" data-tab="references">References</button>
+        </div>
+
+        <!-- Tab: Overview -->
+        <div class="item-tab-content item-tab-content--active" id="tab-overview">
+            <div class="item-section">
+                <h2>Overview</h2>
+                <p>
+                    The electromagnetic wave equation emerges directly from Maxwell's equations in
+                    source-free regions. It shows that electric and magnetic fields propagate as waves
+                    at speed $v = 1/\sqrt{\mu\varepsilon}$, which equals the speed of light in vacuum.
+                </p>
+
+                <h3>Key Properties</h3>
+                <ul>
+                    <li><strong>Phase velocity</strong> &mdash; $v = 1/\sqrt{\mu\varepsilon}$, slows in denser media</li>
+                    <li><strong>Non-dispersive</strong> &mdash; All frequencies travel at the same speed in lossless media</li>
+                    <li><strong>Transverse waves</strong> &mdash; E and B oscillate perpendicular to propagation</li>
+                    <li><strong>Second-order PDE</strong> &mdash; Admits both forward and backward traveling solutions</li>
+                </ul>
+
+                <div class="item-proscons">
+                    <div class="item-pros">
+                        <h4>Strengths</h4>
+                        <ul>
+                            <li>Exact for lossless, homogeneous media</li>
+                            <li>Foundation for all wave phenomena</li>
+                            <li>Predicts speed of light from material constants</li>
+                        </ul>
+                    </div>
+                    <div class="item-cons">
+                        <h4>Limitations</h4>
+                        <ul>
+                            <li>Source-free assumption required</li>
+                            <li>No dispersion or loss effects</li>
+                            <li>Homogeneous medium only</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: How It Works -->
+        <div class="item-tab-content" id="tab-howto">
+            <div class="item-section">
+                <h2>How It Works</h2>
+                <p>
+                    The visualization renders a 1D sinusoidal wave $E(z,t) = E_0 \sin(\omega t - kz)$
+                    traveling in the positive z-direction. The animation advances time $t$ each frame.
+                </p>
+                <ol>
+                    <li><strong>Compute:</strong> For each z, evaluate $E = A\sin(\omega t - kz)$ with $k = \omega\sqrt{\mu\varepsilon}$.</li>
+                    <li><strong>Render:</strong> Draw the wave as a smooth curve using D3's line generator.</li>
+                    <li><strong>Animate:</strong> Increment $t$ to show propagation; faster $v$ means faster wave motion.</li>
+                </ol>
+            </div>
+        </div>
+
+        <!-- Tab: Math -->
+        <div class="item-tab-content" id="tab-math">
+            <div class="item-section">
+                <h2>Key Equations</h2>
+
+                <div class="item-math">
+                    <div class="item-math__label">Wave Equation</div>
+                    <p>$$\nabla^2 \mathbf{E} - \mu\varepsilon \frac{\partial^2 \mathbf{E}}{\partial t^2} = 0$$</p>
+                </div>
+
+                <div class="item-math">
+                    <div class="item-math__label">Phase Velocity</div>
+                    <p>$$v = \frac{1}{\sqrt{\mu\varepsilon}} = \frac{c}{\sqrt{\mu_r \varepsilon_r}}$$</p>
+                </div>
+
+                <div class="item-math">
+                    <div class="item-math__label">Dispersion Relation</div>
+                    <p>$$k = \omega\sqrt{\mu\varepsilon} = \frac{\omega}{v}$$</p>
+                </div>
+
+                <div class="item-math">
+                    <div class="item-math__label">Traveling Wave Solution</div>
+                    <p>$$E(z,t) = E_0 \sin(\omega t - kz)$$</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Code -->
+        <div class="item-tab-content" id="tab-code">
+            <div class="item-section">
+                <h2>Python Implementation</h2>
+                <div class="item-code">
+                    <div class="item-code__header">
+                        <span class="item-code__label">Python</span>
+                    </div>
+                    <pre><code>import numpy as np
+
+def em_wave(z, t, omega, mu_r=1, eps_r=1, E0=1):
+    """1D EM wave: E(z,t) = E0 * sin(wt - kz)."""
+    v = 1.0 / np.sqrt(mu_r * eps_r)
+    k = omega / v
+    return E0 * np.sin(omega * t - k * z)
+
+# Example
+z = np.linspace(0, 10, 500)
+t = 0.5
+E = em_wave(z, t, omega=2*np.pi, mu_r=2, eps_r=1)</code></pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: References -->
+        <div class="item-tab-content" id="tab-references">
+            <div class="item-section">
+                <h2>Key References</h2>
+                <ul>
+                    <li>Maxwell, J.C. (1865). <em>A Dynamical Theory of the Electromagnetic Field</em>.</li>
+                    <li>Griffiths, D.J. (2017). <em>Introduction to Electrodynamics</em>, 4th ed., Chapter 9.</li>
+                    <li>Pozar, D.M. (2012). <em>Microwave Engineering</em>, 4th ed., Chapter 1.</li>
+                </ul>
+
+                <h3>Related Models</h3>
+                <div class="item-related">
+                    <a href="../plane-waves/" class="item-related__link">Plane Waves &amp; Polarization</a>
+                    <a href="../poynting-vector/" class="item-related__link">Poynting Vector &amp; Energy Flow</a>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/data.js"></script>
+    <script src="../../js/shared-diagram.js"></script>
+    <script src="../../js/shared-tabs.js"></script>
+
+    <script>
+    (function () {
+        EMZoo.tabs.init({ themeKey: 'emzoo_theme' });
+
+        var data = EMZoo.itemData;
+        var diagram = EMZoo.diagram;
+
+        diagram.init('#diagram-container', data.config);
+
+        var t = 0;
+        var playing = true;
+        var animId = null;
+
+        function updateStats() {
+            document.getElementById('stat-v').textContent = data.phaseVelocity().toFixed(2);
+            document.getElementById('stat-lambda').textContent = data.wavelength().toFixed(2);
+            document.getElementById('stat-k').textContent = data.wavenumber().toFixed(2);
+        }
+
+        function redraw() {
+            diagram.clear();
+            var params = data.waveParams(t);
+            diagram.drawWave(params, { color: '#3fb950', lineWidth: 2 });
+        }
+
+        function animate() {
+            if (!playing) return;
+            t += 0.03;
+            redraw();
+            animId = requestAnimationFrame(animate);
+        }
+
+        updateStats();
+        redraw();
+        animate();
+
+        document.getElementById('btn-play').addEventListener('click', function () {
+            playing = true; animate();
+        });
+        document.getElementById('btn-pause').addEventListener('click', function () {
+            playing = false;
+            if (animId) cancelAnimationFrame(animId);
+        });
+
+        document.getElementById('slider-mu').addEventListener('input', function () {
+            data.mu_r = parseFloat(this.value);
+            document.getElementById('val-mu').textContent = data.mu_r.toFixed(1);
+            updateStats();
+        });
+        document.getElementById('slider-eps').addEventListener('input', function () {
+            data.eps_r = parseFloat(this.value);
+            document.getElementById('val-eps').textContent = data.eps_r.toFixed(1);
+            updateStats();
+        });
+    })();
+    </script>
+</body>
+</html>

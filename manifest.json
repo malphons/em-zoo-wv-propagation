@@ -1,0 +1,55 @@
+{
+    "schema_version": "1.0",
+    "repo_id": "em-zoo-wv-propagation",
+    "group": "waves",
+    "category": "wave-propagation",
+    "label": "Wave Propagation",
+    "color_accent": "#3fb950",
+    "items": [
+        {
+            "id": "em-wave-equation",
+            "name": "EM Wave Equation",
+            "short_description": "The electromagnetic wave equation derived from Maxwell's equations. Governs how electric and magnetic fields propagate through space at the speed of light.",
+            "group": "waves",
+            "category": "wave-propagation",
+            "tags": ["wave-equation", "propagation", "speed-of-light", "permittivity", "permeability"],
+            "year_introduced": 1865,
+            "key_paper": "Maxwell (1865)",
+            "complexity": "intermediate",
+            "color_accent": "#3fb950",
+            "use_cases": ["Wave speed calculation", "Medium characterization", "1D wave propagation simulation"],
+            "key_equation": "nabla^2 E - mu*eps * d^2E/dt^2 = 0",
+            "related_items": ["plane-waves", "poynting-vector"]
+        },
+        {
+            "id": "plane-waves",
+            "name": "Plane Waves & Polarization",
+            "short_description": "Uniform plane wave solutions to Maxwell's equations. E and H oscillate perpendicular to propagation direction, with polarization describing the E-field trace.",
+            "group": "waves",
+            "category": "wave-propagation",
+            "tags": ["plane-wave", "polarization", "impedance", "linear", "circular", "elliptical"],
+            "year_introduced": 1865,
+            "key_paper": "Maxwell (1865)",
+            "complexity": "intermediate",
+            "color_accent": "#3fb950",
+            "use_cases": ["Antenna radiation patterns", "Polarization analysis", "Wave impedance matching"],
+            "key_equation": "E = E0 * exp[j(wt - kz)], eta = sqrt(mu/eps)",
+            "related_items": ["em-wave-equation", "poynting-vector"]
+        },
+        {
+            "id": "poynting-vector",
+            "name": "Poynting Vector & Energy Flow",
+            "short_description": "The Poynting vector S = E x H gives the instantaneous power flow per unit area. Combined with energy density, it describes electromagnetic energy transport.",
+            "group": "waves",
+            "category": "wave-propagation",
+            "tags": ["poynting", "energy-flow", "power", "energy-density", "irradiance"],
+            "year_introduced": 1884,
+            "key_paper": "Poynting (1884)",
+            "complexity": "intermediate",
+            "color_accent": "#3fb950",
+            "use_cases": ["Power flow visualization", "Energy density computation", "Radiation pressure analysis"],
+            "key_equation": "S = E x H, u = (1/2)*eps*E^2 + (1/2)*mu*H^2",
+            "related_items": ["em-wave-equation", "plane-waves"]
+        }
+    ]
+}

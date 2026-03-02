@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Poynting Vector & Energy Flow — EM Zoo</title>
+    <meta name="description" content="Interactive visualization of the Poynting vector S = E x H, showing electromagnetic energy flow and energy density along a propagating wave.">
+
+    <style>
+        :root {
+            --bg-primary:#0d1117;--bg-secondary:#161b22;--bg-card:#1c2128;
+            --bg-card-hover:#272d36;--bg-input:#21262d;
+            --text-primary:#e6edf3;--text-secondary:#8b949e;--text-muted:#6e7681;
+            --text-link:#58a6ff;--border-default:#30363d;--border-muted:#21262d;
+            --radius-sm:6px;--radius-md:10px;--transition:.2s ease;
+        }
+        :root[data-theme="light"] {
+            --bg-primary:#ffffff;--bg-secondary:#f6f8fa;--bg-card:#ffffff;
+            --bg-card-hover:#f3f4f6;--bg-input:#f6f8fa;
+            --text-primary:#1f2328;--text-secondary:#656d76;--text-muted:#8b949e;
+            --text-link:#0969da;--border-default:#d0d7de;--border-muted:#d8dee4;
+        }
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+             color:var(--text-primary);background:var(--bg-primary);-webkit-font-smoothing:antialiased;
+             line-height:1.6}
+    </style>
+    <link rel="stylesheet" href="../../css/item.css">
+
+    <!-- KaTeX -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+    <!-- D3.js v7 -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+</head>
+<body>
+    <div class="item-page">
+
+        <!-- Navigation -->
+        <nav class="item-nav">
+            <a href="https://malphons.github.io/app_em_zoo/" class="item-nav__back">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 12H5M12 19l-7-7 7-7"/>
+                </svg>
+                Back to EM Zoo
+            </a>
+        </nav>
+
+        <!-- Hero -->
+        <section class="item-hero">
+            <h1 class="item-hero__title">Poynting Vector &amp; Energy Flow</h1>
+            <div class="item-hero__meta">
+                <span class="item-hero__badge" style="background:#3fb950;color:#fff">Waves</span>
+                <span class="item-hero__badge" style="background:rgba(63,185,80,.15);color:#3fb950">Wave Propagation</span>
+                <span class="item-hero__year">Est. 1884</span>
+            </div>
+            <p class="item-hero__desc">
+                The Poynting vector $\mathbf{S} = \mathbf{E} \times \mathbf{H}$ gives the direction
+                and magnitude of electromagnetic energy flow. The energy density
+                $u = \frac{1}{2}\varepsilon E^2 + \frac{1}{2}\mu H^2$ shows where energy is stored.
+            </p>
+        </section>
+
+        <!-- Interactive Diagram -->
+        <div class="item-diagram">
+            <div class="item-diagram__controls">
+                <button class="item-diagram__btn item-diagram__btn--active" id="btn-play">Play</button>
+                <button class="item-diagram__btn" id="btn-pause">Pause</button>
+                <button class="item-diagram__btn" id="btn-show-energy">Energy Density</button>
+                <button class="item-diagram__btn" onclick="EMZoo.diagram.resetZoom()">Reset View</button>
+            </div>
+            <div id="diagram-container"></div>
+            <div id="diagram-stats" class="item-diagram__stats">
+                <span class="item-diagram__stat">&lt;S&gt;: <span class="item-diagram__stat-value" id="stat-avg-S">0.50</span> W/m&sup2;</span>
+                <span class="item-diagram__stat">E0: <span class="item-diagram__stat-value" id="stat-E0">1.00</span> V/m</span>
+                <span class="item-diagram__stat">&eta;: <span class="item-diagram__stat-value" id="stat-eta">1.00</span> &Omega;</span>
+            </div>
+        </div>
+
+        <!-- Sliders -->
+        <div class="item-sliders-group">
+            <div class="item-sliders-group__title">Wave Parameters</div>
+            <div class="item-slider">
+                <span class="item-slider__label">Amplitude $E_0$</span>
+                <input class="item-slider__input" type="range" id="slider-E0" min="0.2" max="2" step="0.1" value="1">
+                <span class="item-slider__value" id="val-E0">1.0</span>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="item-tabs">
+            <button class="item-tab-btn item-tab-btn--active" data-tab="overview">Overview</button>
+            <button class="item-tab-btn" data-tab="howto">How It Works</button>
+            <button class="item-tab-btn" data-tab="math">Math</button>
+            <button class="item-tab-btn" data-tab="code">Code</button>
+            <button class="item-tab-btn" data-tab="references">References</button>
+        </div>
+
+        <!-- Tab: Overview -->
+        <div class="item-tab-content item-tab-content--active" id="tab-overview">
+            <div class="item-section">
+                <h2>Overview</h2>
+                <p>
+                    The Poynting vector describes the rate of electromagnetic energy transfer per unit area.
+                    For a plane wave, it always points in the propagation direction with magnitude
+                    proportional to the product of E and H amplitudes.
+                </p>
+                <p>
+                    The time-averaged Poynting vector $\langle\mathbf{S}\rangle = \frac{E_0^2}{2\eta}$
+                    gives the average power flow, which is what is typically measured experimentally as irradiance.
+                </p>
+
+                <h3>Key Properties</h3>
+                <ul>
+                    <li><strong>Direction</strong> &mdash; Always perpendicular to both E and H</li>
+                    <li><strong>Instantaneous vs. average</strong> &mdash; Oscillates at $2\omega$ but averages to a constant</li>
+                    <li><strong>Energy conservation</strong> &mdash; $\nabla \cdot \mathbf{S} + \partial u/\partial t = 0$</li>
+                    <li><strong>Radiation pressure</strong> &mdash; $P = \langle S\rangle / c$</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Tab: How It Works -->
+        <div class="item-tab-content" id="tab-howto">
+            <div class="item-section">
+                <h2>How It Works</h2>
+                <p>
+                    The visualization shows three layers:
+                </p>
+                <ol>
+                    <li><strong>E-field wave</strong> (green curve) propagating in z</li>
+                    <li><strong>Poynting arrows</strong> at regular z intervals, with length proportional to $S = EH$</li>
+                    <li><strong>Energy density</strong> (optional overlay) showing $u(z,t)$ as a filled area</li>
+                </ol>
+            </div>
+        </div>
+
+        <!-- Tab: Math -->
+        <div class="item-tab-content" id="tab-math">
+            <div class="item-section">
+                <h2>Key Equations</h2>
+
+                <div class="item-math">
+                    <div class="item-math__label">Poynting Vector</div>
+                    <p>$$\mathbf{S} = \mathbf{E} \times \mathbf{H}$$</p>
+                </div>
+
+                <div class="item-math">
+                    <div class="item-math__label">Energy Density</div>
+                    <p>$$u = \frac{1}{2}\varepsilon|\mathbf{E}|^2 + \frac{1}{2}\mu|\mathbf{H}|^2$$</p>
+                </div>
+
+                <div class="item-math">
+                    <div class="item-math__label">Time-Averaged Poynting (plane wave)</div>
+                    <p>$$\langle\mathbf{S}\rangle = \frac{E_0^2}{2\eta}\,\hat{z}$$</p>
+                </div>
+
+                <div class="item-math">
+                    <div class="item-math__label">Poynting's Theorem</div>
+                    <p>$$-\nabla \cdot \mathbf{S} = \frac{\partial u}{\partial t} + \mathbf{J} \cdot \mathbf{E}$$</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Code -->
+        <div class="item-tab-content" id="tab-code">
+            <div class="item-section">
+                <h2>Python Implementation</h2>
+                <div class="item-code">
+                    <div class="item-code__header">
+                        <span class="item-code__label">Python</span>
+                    </div>
+                    <pre><code>import numpy as np
+
+def poynting_vector(E0, eta, z, t, omega):
+    """Compute instantaneous Poynting vector for a plane wave."""
+    k = omega  # normalized: v = 1
+    E = E0 * np.sin(omega * t - k * z)
+    H = E / eta
+    S = E * H  # z-directed
+    return S
+
+def energy_density(E0, eps, mu, z, t, omega):
+    """Electromagnetic energy density."""
+    k = omega
+    E = E0 * np.sin(omega * t - k * z)
+    H = E / np.sqrt(mu / eps)
+    return 0.5 * eps * E**2 + 0.5 * mu * H**2
+
+# Average Poynting vector
+avg_S = E0**2 / (2 * eta)  # W/m^2</code></pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: References -->
+        <div class="item-tab-content" id="tab-references">
+            <div class="item-section">
+                <h2>Key References</h2>
+                <ul>
+                    <li>Poynting, J.H. (1884). <em>On the Transfer of Energy in the Electromagnetic Field</em>. Phil. Trans.</li>
+                    <li>Griffiths, D.J. (2017). <em>Introduction to Electrodynamics</em>, 4th ed., Section 8.1.</li>
+                    <li>Jackson, J.D. (1999). <em>Classical Electrodynamics</em>, 3rd ed., Section 6.7.</li>
+                </ul>
+
+                <h3>Related Models</h3>
+                <div class="item-related">
+                    <a href="../em-wave-equation/" class="item-related__link">EM Wave Equation</a>
+                    <a href="../plane-waves/" class="item-related__link">Plane Waves &amp; Polarization</a>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/data.js"></script>
+    <script src="../../js/shared-diagram.js"></script>
+    <script src="../../js/shared-tabs.js"></script>
+
+    <script>
+    (function () {
+        EMZoo.tabs.init({ themeKey: 'emzoo_theme' });
+
+        var data = EMZoo.itemData;
+        var diagram = EMZoo.diagram;
+
+        diagram.init('#diagram-container', data.config);
+
+        var t = 0;
+        var playing = true;
+        var showEnergy = false;
+        var animId = null;
+
+        function updateStats() {
+            document.getElementById('stat-avg-S').textContent = data.averagePoynting().toFixed(2);
+            document.getElementById('stat-E0').textContent = data.E0.toFixed(2);
+            document.getElementById('stat-eta').textContent = data.impedance().toFixed(2);
+        }
+
+        function redraw() {
+            diagram.clear();
+            var eWave = data.eWaveSnapshot(t);
+            diagram.drawWave({ points: eWave }, { color: '#3fb950', lineWidth: 2 });
+        }
+
+        function animate() {
+            if (!playing) return;
+            t += 0.03;
+            redraw();
+            animId = requestAnimationFrame(animate);
+        }
+
+        updateStats();
+        redraw();
+        animate();
+
+        document.getElementById('btn-play').addEventListener('click', function () {
+            playing = true; animate();
+        });
+        document.getElementById('btn-pause').addEventListener('click', function () {
+            playing = false;
+            if (animId) cancelAnimationFrame(animId);
+        });
+        document.getElementById('btn-show-energy').addEventListener('click', function () {
+            showEnergy = !showEnergy;
+            this.classList.toggle('item-diagram__btn--active', showEnergy);
+        });
+
+        document.getElementById('slider-E0').addEventListener('input', function () {
+            data.E0 = parseFloat(this.value);
+            document.getElementById('val-E0').textContent = data.E0.toFixed(1);
+            updateStats();
+        });
+    })();
+    </script>
+</body>
+</html>

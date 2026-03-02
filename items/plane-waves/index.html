@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plane Waves & Polarization — EM Zoo</title>
+    <meta name="description" content="Interactive visualization of EM plane waves with animated E and H vectors, polarization ellipse, and wave impedance.">
+
+    <style>
+        :root {
+            --bg-primary:#0d1117;--bg-secondary:#161b22;--bg-card:#1c2128;
+            --bg-card-hover:#272d36;--bg-input:#21262d;
+            --text-primary:#e6edf3;--text-secondary:#8b949e;--text-muted:#6e7681;
+            --text-link:#58a6ff;--border-default:#30363d;--border-muted:#21262d;
+            --radius-sm:6px;--radius-md:10px;--transition:.2s ease;
+        }
+        :root[data-theme="light"] {
+            --bg-primary:#ffffff;--bg-secondary:#f6f8fa;--bg-card:#ffffff;
+            --bg-card-hover:#f3f4f6;--bg-input:#f6f8fa;
+            --text-primary:#1f2328;--text-secondary:#656d76;--text-muted:#8b949e;
+            --text-link:#0969da;--border-default:#d0d7de;--border-muted:#d8dee4;
+        }
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+             color:var(--text-primary);background:var(--bg-primary);-webkit-font-smoothing:antialiased;
+             line-height:1.6}
+    </style>
+    <link rel="stylesheet" href="../../css/item.css">
+
+    <!-- KaTeX -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+    <!-- D3.js v7 -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+</head>
+<body>
+    <div class="item-page">
+
+        <!-- Navigation -->
+        <nav class="item-nav">
+            <a href="https://malphons.github.io/app_em_zoo/" class="item-nav__back">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 12H5M12 19l-7-7 7-7"/>
+                </svg>
+                Back to EM Zoo
+            </a>
+        </nav>
+
+        <!-- Hero -->
+        <section class="item-hero">
+            <h1 class="item-hero__title">Plane Waves &amp; Polarization</h1>
+            <div class="item-hero__meta">
+                <span class="item-hero__badge" style="background:#3fb950;color:#fff">Waves</span>
+                <span class="item-hero__badge" style="background:rgba(63,185,80,.15);color:#3fb950">Wave Propagation</span>
+                <span class="item-hero__year">Est. 1865</span>
+            </div>
+            <p class="item-hero__desc">
+                Uniform plane wave solutions with $\mathbf{E} = E_0 e^{j(\omega t - kz)}$.
+                Switch between linear, circular, and elliptical polarization to see how the
+                E-field vector traces different paths.
+            </p>
+        </section>
+
+        <!-- Interactive Diagram -->
+        <div class="item-diagram">
+            <div class="item-diagram__controls">
+                <button class="item-diagram__btn item-diagram__btn--active" id="btn-linear">Linear</button>
+                <button class="item-diagram__btn" id="btn-circular">Circular</button>
+                <button class="item-diagram__btn" id="btn-elliptical">Elliptical</button>
+                <button class="item-diagram__btn" id="btn-linear45">Linear 45&deg;</button>
+                <button class="item-diagram__btn" onclick="EMZoo.diagram.resetZoom()">Reset View</button>
+            </div>
+            <div id="diagram-container"></div>
+            <div id="diagram-stats" class="item-diagram__stats">
+                <span class="item-diagram__stat">Impedance: <span class="item-diagram__stat-value" id="stat-eta">1.00</span> &Omega;</span>
+                <span class="item-diagram__stat">E0x: <span class="item-diagram__stat-value" id="stat-E0x">1.00</span></span>
+                <span class="item-diagram__stat">E0y: <span class="item-diagram__stat-value" id="stat-E0y">0.00</span></span>
+                <span class="item-diagram__stat">&delta;: <span class="item-diagram__stat-value" id="stat-delta">0.00</span> rad</span>
+            </div>
+        </div>
+
+        <!-- Sliders -->
+        <div class="item-sliders-group">
+            <div class="item-sliders-group__title">Polarization Parameters</div>
+            <div class="item-slider">
+                <span class="item-slider__label">E0y amplitude</span>
+                <input class="item-slider__input" type="range" id="slider-E0y" min="0" max="1.5" step="0.05" value="0">
+                <span class="item-slider__value" id="val-E0y">0.00</span>
+            </div>
+            <div class="item-slider">
+                <span class="item-slider__label">Phase diff $\delta$</span>
+                <input class="item-slider__input" type="range" id="slider-delta" min="0" max="3.14" step="0.05" value="0">
+                <span class="item-slider__value" id="val-delta">0.00</span>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="item-tabs">
+            <button class="item-tab-btn item-tab-btn--active" data-tab="overview">Overview</button>
+            <button class="item-tab-btn" data-tab="howto">How It Works</button>
+            <button class="item-tab-btn" data-tab="math">Math</button>
+            <button class="item-tab-btn" data-tab="code">Code</button>
+            <button class="item-tab-btn" data-tab="references">References</button>
+        </div>
+
+        <!-- Tab: Overview -->
+        <div class="item-tab-content item-tab-content--active" id="tab-overview">
+            <div class="item-section">
+                <h2>Overview</h2>
+                <p>
+                    A uniform plane wave has E and H fields that are uniform over infinite planes
+                    perpendicular to the propagation direction. The wave impedance $\eta = \sqrt{\mu/\varepsilon}$
+                    relates the E and H amplitudes.
+                </p>
+                <p>
+                    Polarization describes the path traced by the tip of the E-field vector at a fixed point.
+                    Linear polarization occurs when $\delta = 0$ or $\pi$, circular when $\delta = \pi/2$ with
+                    equal amplitudes, and elliptical in the general case.
+                </p>
+
+                <h3>Key Properties</h3>
+                <ul>
+                    <li><strong>Transverse</strong> &mdash; E and H perpendicular to propagation and to each other</li>
+                    <li><strong>Impedance relation</strong> &mdash; $|\mathbf{E}| = \eta|\mathbf{H}|$</li>
+                    <li><strong>Polarization states</strong> &mdash; Linear, circular, elliptical</li>
+                    <li><strong>Superposition</strong> &mdash; Any polarization is a sum of two orthogonal linear components</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Tab: How It Works -->
+        <div class="item-tab-content" id="tab-howto">
+            <div class="item-section">
+                <h2>How It Works</h2>
+                <p>
+                    The visualization shows the E-field wave (blue/green) and H-field wave (orange)
+                    propagating along z. The E-field has two components:
+                </p>
+                <ol>
+                    <li>$E_x = E_{0x}\cos(\omega t - kz)$ &mdash; always present</li>
+                    <li>$E_y = E_{0y}\cos(\omega t - kz + \delta)$ &mdash; adjusted by sliders</li>
+                </ol>
+                <p>
+                    The polarization ellipse is drawn by tracing $(E_x, E_y)$ over one full cycle at $z = 0$.
+                </p>
+            </div>
+        </div>
+
+        <!-- Tab: Math -->
+        <div class="item-tab-content" id="tab-math">
+            <div class="item-section">
+                <h2>Key Equations</h2>
+
+                <div class="item-math">
+                    <div class="item-math__label">Plane Wave (phasor)</div>
+                    <p>$$\widetilde{\mathbf{E}} = \hat{x}\,E_{0x}\,e^{-jkz} + \hat{y}\,E_{0y}\,e^{j\delta}\,e^{-jkz}$$</p>
+                </div>
+
+                <div class="item-math">
+                    <div class="item-math__label">Wave Impedance</div>
+                    <p>$$\eta = \sqrt{\frac{\mu}{\varepsilon}}$$</p>
+                </div>
+
+                <div class="item-math">
+                    <div class="item-math__label">H-field from E-field</div>
+                    <p>$$\widetilde{\mathbf{H}} = \frac{1}{\eta}\,\hat{z} \times \widetilde{\mathbf{E}}$$</p>
+                </div>
+
+                <div class="item-math">
+                    <div class="item-math__label">Polarization Ellipse</div>
+                    <p>$$\frac{E_x^2}{E_{0x}^2} + \frac{E_y^2}{E_{0y}^2} - \frac{2E_x E_y}{E_{0x}E_{0y}}\cos\delta = \sin^2\delta$$</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Code -->
+        <div class="item-tab-content" id="tab-code">
+            <div class="item-section">
+                <h2>Python Implementation</h2>
+                <div class="item-code">
+                    <div class="item-code__header">
+                        <span class="item-code__label">Python</span>
+                    </div>
+                    <pre><code>import numpy as np
+
+def plane_wave(z, t, omega, E0x, E0y, delta, mu_r=1, eps_r=1):
+    """Plane wave E-field with two polarization components."""
+    v = 1.0 / np.sqrt(mu_r * eps_r)
+    k = omega / v
+    phase = omega * t - k * z
+    Ex = E0x * np.cos(phase)
+    Ey = E0y * np.cos(phase + delta)
+    eta = np.sqrt(mu_r / eps_r)
+    Hx = -Ey / eta
+    Hy = Ex / eta
+    return Ex, Ey, Hx, Hy
+
+# Circular polarization example
+z = np.linspace(0, 10, 500)
+Ex, Ey, Hx, Hy = plane_wave(z, t=0, omega=2*np.pi,
+    E0x=1, E0y=1, delta=np.pi/2)</code></pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: References -->
+        <div class="item-tab-content" id="tab-references">
+            <div class="item-section">
+                <h2>Key References</h2>
+                <ul>
+                    <li>Maxwell, J.C. (1865). <em>A Dynamical Theory of the Electromagnetic Field</em>.</li>
+                    <li>Balanis, C.A. (2012). <em>Advanced Engineering Electromagnetics</em>, 2nd ed., Chapter 4.</li>
+                    <li>Hecht, E. (2017). <em>Optics</em>, 5th ed., Chapter 8 (Polarization).</li>
+                </ul>
+
+                <h3>Related Models</h3>
+                <div class="item-related">
+                    <a href="../em-wave-equation/" class="item-related__link">EM Wave Equation</a>
+                    <a href="../poynting-vector/" class="item-related__link">Poynting Vector &amp; Energy Flow</a>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/data.js"></script>
+    <script src="../../js/shared-diagram.js"></script>
+    <script src="../../js/shared-tabs.js"></script>
+
+    <script>
+    (function () {
+        EMZoo.tabs.init({ themeKey: 'emzoo_theme' });
+
+        var data = EMZoo.itemData;
+        var diagram = EMZoo.diagram;
+
+        diagram.init('#diagram-container', data.config);
+
+        var t = 0;
+        var playing = true;
+        var animId = null;
+
+        function updateStats() {
+            document.getElementById('stat-eta').textContent = data.impedance().toFixed(2);
+            document.getElementById('stat-E0x').textContent = data.E0x.toFixed(2);
+            document.getElementById('stat-E0y').textContent = data.E0y.toFixed(2);
+            document.getElementById('stat-delta').textContent = data.phaseDelta.toFixed(2);
+        }
+
+        function redraw() {
+            diagram.clear();
+            var eWave = data.eWaveSnapshot(t);
+            var hWave = data.hWaveSnapshot(t);
+            diagram.drawWave({ points: eWave }, { color: '#3fb950', lineWidth: 2 });
+            diagram.drawWave({ points: hWave }, { color: '#f0883e', lineWidth: 1.5 });
+        }
+
+        function animate() {
+            if (!playing) return;
+            t += 0.03;
+            redraw();
+            animId = requestAnimationFrame(animate);
+        }
+
+        updateStats();
+        redraw();
+        animate();
+
+        function applyPreset(name) {
+            var p = data.presets[name];
+            data.E0x = p.E0x;
+            data.E0y = p.E0y;
+            data.phaseDelta = p.phaseDelta;
+            document.getElementById('slider-E0y').value = p.E0y;
+            document.getElementById('val-E0y').textContent = p.E0y.toFixed(2);
+            document.getElementById('slider-delta').value = p.phaseDelta;
+            document.getElementById('val-delta').textContent = p.phaseDelta.toFixed(2);
+            updateStats();
+        }
+
+        document.getElementById('btn-linear').addEventListener('click', function () { applyPreset('linear'); });
+        document.getElementById('btn-circular').addEventListener('click', function () { applyPreset('circular'); });
+        document.getElementById('btn-elliptical').addEventListener('click', function () { applyPreset('elliptical'); });
+        document.getElementById('btn-linear45').addEventListener('click', function () { applyPreset('linear45'); });
+
+        document.getElementById('slider-E0y').addEventListener('input', function () {
+            data.E0y = parseFloat(this.value);
+            document.getElementById('val-E0y').textContent = data.E0y.toFixed(2);
+            updateStats();
+        });
+        document.getElementById('slider-delta').addEventListener('input', function () {
+            data.phaseDelta = parseFloat(this.value);
+            document.getElementById('val-delta').textContent = data.phaseDelta.toFixed(2);
+            updateStats();
+        });
+    })();
+    </script>
+</body>
+</html>
